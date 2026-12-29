@@ -1,0 +1,24 @@
+REX ENTERPRISES
+DOCUMENT: PROCUREMENT POLICY
+DOCUMENT ID: PRC-001
+VERSION: 1.0
+STATUS: Fictional policy for demonstration
+
+SECTION 3.1 - PURCHASE REQUESTS
+Purchase requests must include the item description, quantity, estimated cost, business justification and requesting department.
+
+SECTION 3.2 - PURCHASE APPROVAL
+Purchases up to and including OMR 1000 may be approved by the Procurement Manager alone.
+Additional Finance Manager approval is not required for purchases within this limit.
+
+SECTION 3.3 - SUPPLIER REGISTRATION
+New suppliers must provide company registration details, contact information and banking details for verification by authorised personnel.
+
+SECTION 3.4 - PURCHASE ORDER ENQUIRIES
+A valid purchase order number is required to retrieve purchase order status.
+
+SECTION 3.5 - SUPPLIER SELECTION
+Purchases exceeding OMR 1000 require at least three supplier quotations unless an authorised exception is approved.
+
+SECTION 3.6 - RECORD CHANGES
+Creating or modifying purchase orders requires authorised human approval.
