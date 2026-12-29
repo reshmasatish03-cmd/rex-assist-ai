@@ -113,6 +113,13 @@ Agentic RAG is recommended for enterprise operations because it supports busines
 - Database access is restricted to the trusted backend.
 - Payment execution is simulated.
 
+## Live Demo
+
+https://reshma8.app.n8n.cloud/webhook/3b2cfada-68ee-49de-ba16-078cc8f7adb8/chat
+
+Authentication is required. Demo credentials will be
+provided privately to the evaluators.
+
 ## Limitations and Future Improvements
 
 - The current interface uses n8n Hosted Chat.
