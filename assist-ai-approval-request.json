@@ -1,0 +1,221 @@
+{
+  "name": "Assist AI - Approval Request",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "action_type"
+            },
+            {
+              "name": "department"
+            },
+            {
+              "name": "reference_id"
+            },
+            {
+              "name": "description"
+            },
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e97cd549-448e-4685-8dec-76ef34120a4f",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first().json;\n\nconst actionType = String(\n  input.action_type || \"\"\n).trim().toUpperCase();\n\nif (actionType !== \"PAYMENT\") {\n  throw new Error(\n    \"Only payment approval requests are supported.\"\n  );\n}\n\nconst referenceId = String(\n  input.reference_id || \"\"\n).trim().toUpperCase();\n\nif (!referenceId) {\n  throw new Error(\"Invoice ID is required.\");\n}\n\nconst description = String(\n  input.description || \"\"\n).trim();\n\nif (!description) {\n  throw new Error(\"Description is required.\");\n}\n\nconst amount = Number(input.amount);\n\nif (!Number.isFinite(amount) || amount <= 0) {\n  throw new Error(\"A valid positive amount is required.\");\n}\n\nreturn [{\n  json: {\n    action_type: \"PAYMENT\",\n    department: \"Finance\",\n    reference_id: referenceId,\n    description: description,\n    amount: amount,\n    currency: \"OMR\",\n    validation_passed: true,\n    status: \"PENDING\",\n    requires_human_approval: true\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "8ee1444e-4a03-4fce-b391-b40fdedd0041",
+      "name": "Validate Request"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "invoices",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "invoice_id",
+              "keyValue": "={{ $json.reference_id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "9b7b7b18-a4e5-42ac-ac31-134c57a2a121",
+      "name": "Verify Invoice"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst invoice = $input.first().json;\nconst request = $('Validate Request').first().json;\n\nif (invoice.invoice_id !== request.reference_id) {\n  throw new Error(\"Invoice not found.\");\n}\n\nif (String(invoice.status).toLowerCase() !== \"pending\") {\n  throw new Error(\"Invoice is not pending payment.\");\n}\n\nconst amount = Number(invoice.amount);\n\nif (!Number.isFinite(amount) || amount <= 0) {\n  throw new Error(\"Invalid invoice amount.\");\n}\n\nif (amount !== request.amount) {\n  throw new Error(\"Requested amount does not match invoice.\");\n}\n\nif (invoice.currency !== \"OMR\") {\n  throw new Error(\"Unsupported currency.\");\n}\n\n// Conservative hold for unresolved purchase policy conflict\nconst conflict = amount > 500 && amount <= 1000;\n\nreturn [{\n  json: {\n    action_type: \"PAYMENT\",\n    department: \"Finance\",\n    reference_id: invoice.invoice_id,\n    requested_by: \"Demo User\",\n    request_details: {\n      description: request.description,\n      supplier: invoice.supplier_name,\n      invoice_id: invoice.invoice_id,\n      po_reference: invoice.po_reference,\n      simulated: true\n    },\n    amount: amount,\n    currency: invoice.currency,\n    status: conflict ? \"ON_HOLD\" : \"PENDING\",\n    policy_conflict: conflict,\n    policy_references: conflict\n      ? [\"FIN-001 Section 2.3\",\n         \"PRC-001 Section 3.2\",\n         \"FIN-001 Section 2.4\"]\n      : [\"FIN-001 Section 2.4\"]\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "8369fc49-30f5-473f-9c92-97be54bef090",
+      "name": "Prepare Approval Request"
+    },
+    {
+      "parameters": {
+        "tableId": "approval_requests",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "action_type",
+              "fieldValue": "={{ $json.action_type }}"
+            },
+            {
+              "fieldId": "department",
+              "fieldValue": "={{ $json.department }}"
+            },
+            {
+              "fieldId": "reference_id",
+              "fieldValue": "={{ $json.reference_id }}"
+            },
+            {
+              "fieldId": "requested_by",
+              "fieldValue": "={{ $json.requested_by }}"
+            },
+            {
+              "fieldId": "request_details",
+              "fieldValue": "={{ $json.request_details }}"
+            },
+            {
+              "fieldId": "amount",
+              "fieldValue": "={{ $json.amount }}"
+            },
+            {
+              "fieldId": "currency",
+              "fieldValue": "={{ $json.currency }}"
+            },
+            {
+              "fieldId": "status",
+              "fieldValue": "={{ $json.status }}"
+            },
+            {
+              "fieldId": "policy_conflict",
+              "fieldValue": "={{ $json.policy_conflict }}"
+            },
+            {
+              "fieldId": "policy_references",
+              "fieldValue": "={{ $json.policy_references }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        896,
+        0
+      ],
+      "id": "c521f144-9c83-41fd-95f2-ab3467743c97",
+      "name": "Save Approval Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst request = $input.first().json;\n\nreturn [{\n  json: {\n    success: true,\n    request_id: request.request_id,\n    action_type: request.action_type,\n    reference_id: request.reference_id,\n    amount: request.amount,\n    currency: request.currency,\n    status: request.status,\n    policy_conflict: request.policy_conflict,\n    policy_references: request.policy_references,\n    requires_human_approval: true,\n    payment_executed: false,\n    message: request.policy_conflict\n      ? \"Request saved. Payment is on hold due to an unresolved policy conflict.\"\n      : \"Request saved. Awaiting human approval.\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "8b58b5dc-7bb8-4064-9330-88b2faacfd4a",
+      "name": "Format Approval Response"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validate Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request": {
+      "main": [
+        [
+          {
+            "node": "Verify Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Invoice": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Save Approval Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Approval Request": {
+      "main": [
+        [
+          {
+            "node": "Format Approval Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "id": "xCjdOiaRBK0vE2yG",
+  "tags": []
+}

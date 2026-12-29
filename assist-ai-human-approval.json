@@ -1,0 +1,121 @@
+{
+  "name": "Assist AI - Human Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "basicAuth",
+        "formTitle": "Assist AI - Payment Approval",
+        "formDescription": "Review and approve or reject a simulated payment request.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "request_id",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "APPROVE"
+                  },
+                  {
+                    "option": "REJECT"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "cfff04dd-bc7f-4ea7-801b-f32a795741d2",
+      "name": "On form submission"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst input = $input.first().json;\n\nconst requestId = String(input.request_id || \"\").trim();\nconst decision = String(input.decision || \"\").trim().toUpperCase();\n\nif (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)) {\n  throw new Error(\"Invalid request ID.\");\n}\n\nif (![\"APPROVE\", \"REJECT\"].includes(decision)) {\n  throw new Error(\"Invalid decision.\");\n}\n\nreturn [{\n  json: {\n    request_id: requestId,\n    decision: decision,\n    reviewed_by: \"Finance Reviewer\"\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0a0aea6a-e5d8-45ec-bf8f-701545704fe8",
+      "name": "Validate Human Decision"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR-SUPABASE-PROJECT.supabase.co/rest/v1/rpc/review_payment",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "supabaseApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_request_id",
+              "value": "={{ $json.request_id }}"
+            },
+            {
+              "name": "p_decision",
+              "value": "={{ $json.decision }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "2eb295aa-382c-4ba4-85d3-189c5f03cb75",
+      "name": "Process Human Approval"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Validate Human Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Human Decision": {
+      "main": [
+        [
+          {
+            "node": "Process Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "id": "Xznie0vXtUch5uKu",
+  "tags": []
+}

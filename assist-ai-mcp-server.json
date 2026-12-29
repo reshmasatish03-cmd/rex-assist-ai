@@ -1,0 +1,139 @@
+{
+  "name": "Assist AI - MCP Server",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "bearerAuth",
+        "path": "assist-ai-mcp",
+        "instructions": "This is the MCP server for Assist AI at REX Enterprises.\n\nUse the available tools to retrieve business records.\n\nAll tools are read-only. Never modify records, approve payments or fabricate information.\n\nIf a record is unavailable, inform the user clearly."
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "8e4078e4-5837-4451-b4e1-f258deb13f28",
+      "name": "MCP Server Trigger"
+    },
+    {
+      "parameters": {
+        "description": "Retrieves invoice details, supplier name, amount, payment status and due date using an invoice ID such as INV-102. This is a read-only tool and cannot process payments.",
+        "workflowId": {
+          "__rl": true,
+          "value": "Rug5Q9JmsDVJx7Iq",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/Rug5Q9JmsDVJx7Iq",
+          "cachedResultName": "Assist AI - Invoice Lookup"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "invoice_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('invoice_id', `The unique invoice ID to retrieve from the database, for example INV-102. Ask the user for the invoice ID if it is missing.`, 'string') }}"
+          },
+          "matchingColumns": [
+            "invoice_id"
+          ],
+          "schema": [
+            {
+              "id": "invoice_id",
+              "displayName": "invoice_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        96,
+        208
+      ],
+      "id": "ec27324a-7f47-4eb7-acd7-617826d46fd1",
+      "name": "Invoice Lookup Tool"
+    },
+    {
+      "parameters": {
+        "description": "Retrieves purchase order details and status using a valid purchase order ID. This is a read-only tool and cannot create, modify or approve purchase orders.",
+        "workflowId": {
+          "__rl": true,
+          "value": "ImY7zJ3Qq9ztHPxe",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/ImY7zJ3Qq9ztHPxe",
+          "cachedResultName": "Assist AI - Purchase Order Lookup"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "po_id": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('po_id', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "po_id"
+          ],
+          "schema": [
+            {
+              "id": "po_id",
+              "displayName": "po_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        336,
+        208
+      ],
+      "id": "9e4fe55b-7529-4dfc-99f6-635a1ded18c1",
+      "name": "Purchase Order Lookup Tool"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Invoice Lookup Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Purchase Order Lookup Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "id": "7h3UvmzEe63Fm87v",
+  "tags": []
+}
